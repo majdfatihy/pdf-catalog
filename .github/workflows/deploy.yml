@@ -2,7 +2,7 @@ name: Build and deploy catalog site
 on:
   push:
     branches: [main]
-    paths: [index.html, catalogs.csv, build.py, assets/**, .github/workflows/deploy.yml]
+    paths: [index.html, catalogs.csv, catalogs.xlsx, build.py, assets/**, .github/workflows/deploy.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,6 +19,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install Excel reader
+        run: pip install openpyxl
       - name: Build site and SEO pages
         run: python build.py
       - uses: actions/upload-pages-artifact@v3
