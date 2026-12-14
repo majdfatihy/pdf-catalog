@@ -17,10 +17,11 @@ def read_rows():
   ws=load_workbook(xlsx,data_only=True,read_only=True).active
   headers=[c.value for c in ws[1]]
   for cells in ws.iter_rows(min_row=2,values_only=True):
-   yield {str(h):z for h,z in zip(headers,cells) if h}
- else:
-  with (ROOT/'catalogs.csv').open(encoding='utf-8-sig',newline='') as f:
-   yield from csv.DictReader(f)
+   row={str(h):z for h,z in zip(headers,cells) if h}
+   if row.get('Title') and str(row.get('Status','ON')).upper()!='OFF': yield row
+ with (ROOT/'catalogs.csv').open(encoding='utf-8-sig',newline='') as f:
+  for row in csv.DictReader(f):
+   if row.get('Title') and str(row.get('Status','ON')).upper()!='OFF': yield row
 def read_whatsapp():
  xlsx=ROOT/'catalogs.xlsx'
  if not xlsx.exists():return ''
