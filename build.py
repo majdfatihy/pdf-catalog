@@ -27,7 +27,7 @@ def read_whatsapp():
  wb=load_workbook(xlsx,data_only=True,read_only=True)
  if 'Settings' not in wb.sheetnames:return ''
  for row in wb['Settings'].iter_rows(min_row=2,values_only=True):
-  if row and str(row[0]).strip()=='WhatsApp_Number':return re.sub(r'\\D','',str(row[1] or ''))
+  if row and str(row[0]).strip()=='WhatsApp_Number':return re.sub(r'\D','',str(row[1] or ''))
  return ''
 def detail(x):
  d=DIST/'catalog'/x['slug'];d.mkdir(parents=True,exist_ok=True)
