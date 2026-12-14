@@ -1,2 +1,2 @@
-ID,Title,Description,Category,Cover_Image,Page1_URL,Page2_URL,Page3_URL,Page4_URL,Page5_URL,Preview_Pages,WhatsApp_URL,Telegram_URL,Sort_Order,Status
-CAT-001,مثال كتالوج ماكينة,وصف مختصر,ماكينات صناعية,,,,,,,3,,,1,ON
+ID,Slug,Title,Description,Categories,Price,Currency,Old_Price,Cover_Image,Page1_URL,Page2_URL,Page3_URL,Page4_URL,Page5_URL,Preview_Pages,Telegram_URL,SEO_Title,SEO_Description,Keywords,Sort_Order,Status
+CAT-0001,sample-product-slug,اكتب اسم المنتج هنا,اكتب وصف المنتج هنا,ماكينات صناعية|معدات مصانع,,ج.م,,https://example.com/cover.jpg,https://example.com/page1.jpg,,,,,3,,عنوان SEO للمنتج,وصف SEO للمنتج,كلمات بحث مرتبطة بالمنتج,1,OFF
