@@ -1,0 +1,47 @@
+from pathlib import Path
+from html import escape
+import csv,json,re,shutil,unicodedata
+ROOT=Path(__file__).parent
+DIST=ROOT/'dist'
+SITE='https://majdfatihy.github.io/pdf-catalog'
+def v(row,key,default=''):
+ x=row.get(key,default)
+ return '' if x is None else str(x).strip()
+def slugify(s):
+ s=unicodedata.normalize('NFKD',s).encode('ascii','ignore').decode().lower()
+ return re.sub(r'[^a-z0-9]+','-',s).strip('-') or 'catalog-item'
+def detail(x):
+ d=DIST/'catalog'/x['slug'];d.mkdir(parents=True,exist_ok=True)
+ title=escape(x['seoTitle']);desc=escape(x['seoDescription']);url=f"{SITE}/catalog/{x['slug']}/";img=escape(x['cover'] or SITE+'/assets/og-cover.svg')
+ schema={'@context':'https://schema.org','@type':'Product','name':x['title'],'description':x['description'],'image':[x['cover']] if x['cover'] else [],'sku':x['id']}
+ if x['price'] is not None:schema['offers']={'@type':'Offer','price':str(x['price']),'priceCurrency':'EGP','availability':'https://schema.org/InStock'}
+ html=f'''<!doctype html><html lang="ar-EG" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title} | كتالوجات الماكينات</title><meta name="description" content="{desc}"><meta name="keywords" content="{escape(x['keywords'])}"><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="{url}"><meta property="og:type" content="product"><meta property="og:title" content="{title}"><meta property="og:description" content="{desc}"><meta property="og:url" content="{url}"><meta property="og:image" content="{img}"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{json.dumps(schema,ensure_ascii=False)}</script><meta http-equiv="refresh" content="0;url={SITE}/?item={x['slug']}"></head><body><h1>{title}</h1><p>{desc}</p><a href="{SITE}/?item={x['slug']}">عرض الكتالوج وطلب الشراء</a><img src="{img}" alt="{escape(x['title'])}"></body></html>'''
+ (d/'index.html').write_text(html,encoding='utf-8')
+def main():
+ DIST.mkdir(exist_ok=True);records=[];seen=set()
+ with (ROOT/'catalogs.csv').open(encoding='utf-8-sig',newline='') as f:
+  for row in csv.DictReader(f):
+   title=v(row,'Title')
+   if not title:continue
+   ident=v(row,'ID') or f'CAT-{len(records)+1:04d}'
+   slug=v(row,'Slug') or slugify(title);base=slug;i=2
+   while slug in seen:slug=f'{base}-{i}';i+=1
+   seen.add(slug)
+   cats=[z.strip() for z in re.split(r'[|،;,]',v(row,'Categories')) if z.strip()]
+   pages=[v(row,f'Page{i}_URL') for i in range(1,6)]
+   try:price=float(row.get('Price')) if row.get('Price') else None
+   except:price=v(row,'Price') or None
+   try:old=float(row.get('Old_Price')) if row.get('Old_Price') else None
+   except:old=v(row,'Old_Price') or None
+   try:order=int(row.get('Sort_Order') or len(records)+1)
+   except:order=len(records)+1
+   x={'id':ident,'slug':slug,'title':title,'description':v(row,'Description'),'categories':cats,'price':price,'currency':v(row,'Currency','ج.م') or 'ج.م','oldPrice':old,'cover':v(row,'Cover_Image'),'pages':pages,'previewPages':int(row.get('Preview_Pages') or 5),'telegram':v(row,'Telegram_URL'),'keywords':v(row,'Keywords'),'seoTitle':v(row,'SEO_Title') or title,'seoDescription':v(row,'SEO_Description') or v(row,'Description'),'order':order,'status':v(row,'Status','ON').upper() or 'ON'}
+   records.append(x);detail(x)
+ (DIST/'catalogs.json').write_text(json.dumps(records,ensure_ascii=False,indent=2),encoding='utf-8')
+ shutil.copy(ROOT/'index.html',DIST/'index.html');shutil.copytree(ROOT/'assets',DIST/'assets',dirs_exist_ok=True)
+ (DIST/'robots.txt').write_text('User-agent: *\nAllow: /\nSitemap: '+SITE+'/sitemap.xml\n',encoding='utf-8')
+ urls=[SITE+'/',*[SITE+'/catalog/'+x['slug']+'/' for x in records if x['status']!='OFF']]
+ xml='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join('<url><loc>'+escape(u)+'</loc></url>' for u in urls)+'</urlset>'
+ (DIST/'sitemap.xml').write_text(xml,encoding='utf-8');(DIST/'.nojekyll').write_text('',encoding='utf-8')
+ print('Built',len(records),'catalogs and',len(urls)-1,'SEO pages')
+if __name__=='__main__':main()
